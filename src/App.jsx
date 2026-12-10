@@ -1,0 +1,145 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ShieldAlert } from 'lucide-react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import AppShell from './components/layout/AppShell';
+import Login from './pages/Login';
+import FleetDashboard from './pages/FleetDashboard';
+
+function RoleHomeRedirect() {
+  const { user, logout } = useAuth();
+  const role = String(user?.role || '').trim().toUpperCase();
+
+  if (role === 'ADMIN' || role === 'MANAGER') return <Navigate to="/dashboard" replace />;
+  if (role === 'TECHNICIAN') return <Navigate to="/my-tasks" replace />;
+  if (role === 'QA_OFFICER') return <Navigate to="/qa-queue" replace />;
+
+  return (
+    <div className="bg-surface-card border border-slate-800 rounded-lg p-6 max-w-md">
+      <div className="flex items-center gap-2 text-rose-400 mb-2">
+        <ShieldAlert className="w-5 h-5" strokeWidth={1.75} />
+        <h2 className="text-base font-semibold text-slate-100">Unsupported Role</h2>
+      </div>
+      <p className="text-sm text-slate-400 mb-4">
+        Role <span className="font-mono text-slate-200">{role || 'UNKNOWN'}</span> is not recognized by this console.
+      </p>
+      <button
+        type="button"
+        onClick={logout}
+        className="px-3.5 py-2 text-xs font-medium bg-surface-elevated hover:bg-slate-800 border border-slate-700 rounded-md text-slate-200 cursor-pointer"
+      >
+        Sign Out
+      </button>
+    </div>
+  );
+}
+
+function RoleGuard({ allowedRoles, children }) {
+  const { user } = useAuth();
+  const userRole = String(user?.role || '').trim().toUpperCase();
+  const isValidArray = Array.isArray(allowedRoles) && allowedRoles.length > 0;
+  const normalizedAllowed = isValidArray
+    ? allowedRoles.map((r) => String(r).trim().toUpperCase())
+    : [];
+
+  if (!isValidArray || !normalizedAllowed.includes(userRole)) {
+    return (
+      <div className="bg-surface-card border border-slate-800 rounded-lg p-6 max-w-md">
+        <div className="flex items-center gap-2 text-rose-400 mb-2">
+          <ShieldAlert className="w-5 h-5" strokeWidth={1.75} />
+          <h2 className="text-base font-semibold text-slate-100">Access Restricted</h2>
+        </div>
+        <p className="text-sm text-slate-400">
+          Your role (<span className="font-mono text-slate-200">{userRole || 'UNKNOWN'}</span>) does not have permission to view this page.
+        </p>
+      </div>
+    );
+  }
+
+  return children;
+}
+
+function ModulePlaceholder({ title, subtitle }) {
+  return (
+    <div className="bg-surface-card border border-slate-800 rounded-lg p-6">
+      <h1 className="text-lg font-semibold text-slate-100">{title}</h1>
+      <p className="text-sm text-slate-400 mt-1">{subtitle}</p>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/" element={<RoleHomeRedirect />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                  <FleetDashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/flights"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                  <ModulePlaceholder
+                    title="Flight Logs & Hours"
+                    subtitle="Day 53: Flight history and logging modal will render here."
+                  />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/work-orders"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                  <ModulePlaceholder
+                    title="Work Orders Management"
+                    subtitle="Day 54–55: Work orders list, creation, and assignment will render here."
+                  />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/my-tasks"
+              element={
+                <RoleGuard allowedRoles={['TECHNICIAN', 'ADMIN', 'MANAGER']}>
+                  <ModulePlaceholder
+                    title="Technician Workspace"
+                    subtitle="Day 56–57: Assigned jobs and interactive task checklists will render here."
+                  />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/qa-queue"
+              element={
+                <RoleGuard allowedRoles={['QA_OFFICER', 'ADMIN', 'MANAGER']}>
+                  <ModulePlaceholder
+                    title="QA Inspection Queue"
+                    subtitle="Day 58: Pending QA approvals and rejection workflow will render here."
+                  />
+                </RoleGuard>
+              }
+            />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
