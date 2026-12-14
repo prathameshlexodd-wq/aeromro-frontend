@@ -5,6 +5,9 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import AppShell from './components/layout/AppShell';
 import Login from './pages/Login';
 import FleetDashboard from './pages/FleetDashboard';
+import AircraftDetail from './pages/AircraftDetail';
+import FlightLogs from './pages/FlightLogs';
+import WorkOrdersList from './pages/WorkOrdersList';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -91,25 +94,27 @@ export default function App() {
                 </RoleGuard>
               }
             />
-            <Route
-              path="/flights"
+              <Route
+              path="/aircraft/:tailNumber"
               element={
                 <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
-                  <ModulePlaceholder
-                    title="Flight Logs & Hours"
-                    subtitle="Day 53: Flight history and logging modal will render here."
-                  />
+                  <AircraftDetail />
                 </RoleGuard>
               }
             />
             <Route
+              path="/flights"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                   <FlightLogs />
+                </RoleGuard>
+              }
+            />
+              <Route
               path="/work-orders"
               element={
                 <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
-                  <ModulePlaceholder
-                    title="Work Orders Management"
-                    subtitle="Day 54–55: Work orders list, creation, and assignment will render here."
-                  />
+                  <WorkOrdersList />
                 </RoleGuard>
               }
             />
