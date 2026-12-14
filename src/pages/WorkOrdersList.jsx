@@ -7,14 +7,17 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  UserPlus
 } from 'lucide-react';
 import { getWorkOrders } from '../api/workOrderApi';
 import StatusBadge from '../components/common/StatusBadge';
 import CreateWorkOrderModal from '../components/workOrders/CreateWorkOrderModal';
+import AssignModal from '../components/workOrders/AssignModal';
 
 const STATUS_FILTERS = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'QA_REVIEW', 'COMPLETED'];
 const PRIORITY_FILTERS = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+const ASSIGNABLE_STATUSES = new Set(['ASSIGNED', 'IN_PROGRESS']);
 const PAGE_LIMIT = 10;
 
 function formatDate(iso) {
@@ -48,6 +51,7 @@ export default function WorkOrdersList() {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [assignTarget, setAssignTarget] = useState(null);
 
   const controllerRef = useRef(null);
   const requestIdRef = useRef(0);
@@ -134,10 +138,16 @@ export default function WorkOrdersList() {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
+    const nextSearch = searchInput.trim();
     setErrorMessage('');
+    if (nextSearch === appliedSearch && page === 1) {
+      setRefreshing(true);
+      fetchWorkOrders();
+      return;
+    }
+    setLoading(true);
     setPage(1);
-    setAppliedSearch(searchInput.trim());
+    setAppliedSearch(nextSearch);
   };
 
   const handleRefresh = () => {
@@ -167,6 +177,19 @@ export default function WorkOrdersList() {
     } else {
       fetchWorkOrders();
     }
+  };
+
+  const handleAssignSuccess = (updated, mode) => {
+    const woNum = updated?.woNumber || 'Work order';
+    const techName = updated?.assignedToName || 'technician';
+    setSuccessMessage(
+      mode === 'auto'
+        ? `${woNum} auto-assigned to least-loaded technician '${techName}'.`
+        : `${woNum} assigned to '${techName}'.`
+    );
+    setRefreshing(true);
+    setErrorMessage('');
+    fetchWorkOrders();
   };
 
   const isBusy = loading || refreshing;
@@ -334,43 +357,64 @@ export default function WorkOrdersList() {
                   <th className="py-3 px-4 font-medium">Status</th>
                   <th className="py-3 px-4 font-medium">Assigned To</th>
                   <th className="py-3 px-4 font-medium">Created</th>
+                  <th className="py-3 px-4 font-medium text-right">Allocation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80 text-sm">
-                {workOrders.map((wo) => (
-                  <tr key={wo.id} className="hover:bg-surface-elevated/40 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
-                      {wo.woNumber}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs whitespace-nowrap">
-                      {wo.aircraftTail ? (
-                        <Link
-                          to={`/aircraft/${encodeURIComponent(wo.aircraftTail)}`}
-                          className="text-slate-200 hover:text-sky-400 hover:underline"
-                        >
-                          {wo.aircraftTail}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-slate-200 max-w-xs truncate">
-                      {wo.title}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StatusBadge status={wo.priority} />
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StatusBadge status={wo.status} />
-                    </td>
-                    <td className="py-3 px-4 text-xs text-slate-300 whitespace-nowrap">
-                      {wo.assignedToName || <span className="text-slate-500">Unassigned</span>}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">
-                      {formatDate(wo.createdAt)}
-                    </td>
-                  </tr>
-                ))}
+                {workOrders.map((wo) => {
+                  const canAssign = ASSIGNABLE_STATUSES.has(String(wo.status).toUpperCase());
+                  return (
+                    <tr key={wo.id} className="hover:bg-surface-elevated/40 transition-colors">
+                      <td className="py-3 px-4 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
+                        {wo.woNumber}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs whitespace-nowrap">
+                        {wo.aircraftTail ? (
+                          <Link
+                            to={`/aircraft/${encodeURIComponent(wo.aircraftTail)}`}
+                            className="text-slate-200 hover:text-sky-400 hover:underline"
+                          >
+                            {wo.aircraftTail}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-200 max-w-xs truncate">
+                        {wo.title}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StatusBadge status={wo.priority} />
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StatusBadge status={wo.status} />
+                      </td>
+                      <td className="py-3 px-4 text-xs text-slate-300 whitespace-nowrap">
+                        {wo.assignedToName || <span className="text-slate-500">Unassigned</span>}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">
+                        {formatDate(wo.createdAt)}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {canAssign ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSuccessMessage('');
+                              setAssignTarget(wo);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 rounded-md transition-colors cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>{wo.assignedToName ? 'Reassign' : 'Assign'}</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-600">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -411,6 +455,13 @@ export default function WorkOrdersList() {
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={handleCreateSuccess}
+      />
+
+      <AssignModal
+        isOpen={Boolean(assignTarget)}
+        workOrder={assignTarget}
+        onClose={() => setAssignTarget(null)}
+        onSuccess={handleAssignSuccess}
       />
     </div>
   );

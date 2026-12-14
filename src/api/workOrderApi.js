@@ -36,3 +36,50 @@ export async function createWorkOrder(payload) {
   const response = await axiosClient.post('/api/work-orders', payload);
   return response.data;
 }
+
+export async function getTechnicianWorkloads(signal) {
+  const response = await axiosClient.get('/api/work-orders/technicians/workload', {
+    signal
+  });
+  return response.data;
+}
+
+export async function assignTechnician(workOrderId, technicianId) {
+  const woId = String(workOrderId ?? '').trim();
+  const techId = String(technicianId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+  if (!techId) throw new Error('Technician ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/assign`,
+    { technicianId: techId }
+  );
+  return response.data;
+}
+
+export async function autoAssignWorkOrder(workOrderId) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/auto-assign`
+  );
+  return response.data;
+}
+
+export async function getMyWorkQueue(signal) {
+  const response = await axiosClient.get('/api/work-orders/mine', { signal });
+  return response.data;
+}
+
+export async function startWorkOrder(workOrderId, signal) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/start`,
+    {},
+    { signal }
+  );
+  return response.data;
+}

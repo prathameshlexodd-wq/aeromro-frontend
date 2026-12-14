@@ -8,6 +8,7 @@ import FleetDashboard from './pages/FleetDashboard';
 import AircraftDetail from './pages/AircraftDetail';
 import FlightLogs from './pages/FlightLogs';
 import WorkOrdersList from './pages/WorkOrdersList';
+import TechnicianWorkspace from './pages/TechnicianWorkspace';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -118,14 +119,11 @@ export default function App() {
                 </RoleGuard>
               }
             />
-            <Route
+           <Route
               path="/my-tasks"
               element={
                 <RoleGuard allowedRoles={['TECHNICIAN', 'ADMIN', 'MANAGER']}>
-                  <ModulePlaceholder
-                    title="Technician Workspace"
-                    subtitle="Day 56–57: Assigned jobs and interactive task checklists will render here."
-                  />
+                  <TechnicianWorkspace />
                 </RoleGuard>
               }
             />
