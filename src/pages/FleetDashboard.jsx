@@ -8,12 +8,14 @@ import {
   RefreshCw,
   AlertCircle,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Plus
 } from 'lucide-react';
 import { getFleetMetrics, getAircraftList } from '../api/fleetApi';
 import KpiCard from '../components/common/KpiCard';
 import StatusBadge from '../components/common/StatusBadge';
-
+import AddAircraftModal from '../components/fleet/AddAircraftModal';
+import { Link } from 'react-router-dom';
 const STATUS_FILTERS = ['ALL', 'ACTIVE', 'IN_MAINTENANCE', 'GROUNDED', 'RETIRED'];
 const PAGE_LIMIT = 10;
 
@@ -59,109 +61,115 @@ export default function FleetDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [isStale, setIsStale] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const requestControllerRef = useRef(null);
   const requestIdRef = useRef(0);
   const hasLoadedRef = useRef(false);
 
-  const fetchDashboardData = useCallback(
-    async ({ isManualRefresh = false } = {}) => {
-      if (requestControllerRef.current) {
-        requestControllerRef.current.abort();
+  const fetchDashboardData = useCallback(async () => {
+    if (requestControllerRef.current) {
+      requestControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+    const currentRequestId = ++requestIdRef.current;
+
+    try {
+      const [metricsRes, listRes] = await Promise.all([
+        getFleetMetrics(controller.signal),
+        getAircraftList({ page, limit: PAGE_LIMIT, status: statusFilter }, controller.signal)
+      ]);
+
+      if (controller.signal.aborted || currentRequestId !== requestIdRef.current) {
+        return;
       }
-      const controller = new AbortController();
-      requestControllerRef.current = controller;
-      const currentRequestId = ++requestIdRef.current;
 
-        if (isManualRefresh) {
-        setRefreshing(true);
-        setErrorMessage('');
+      const m = metricsRes?.data || {};
+      setMetrics({
+        totalAircraft: Number.isFinite(Number(m.totalAircraft)) ? Number(m.totalAircraft) : 0,
+        activeAircraft: Number.isFinite(Number(m.activeAircraft)) ? Number(m.activeAircraft) : 0,
+        aircraftInMaintenance: Number.isFinite(Number(m.aircraftInMaintenance))
+          ? Number(m.aircraftInMaintenance)
+          : 0,
+        groundedAircraft: Number.isFinite(Number(m.groundedAircraft)) ? Number(m.groundedAircraft) : 0,
+        averageFleetHealth: normalizeHealthScore(m.averageFleetHealth)
+      });
+
+      setAircraftList(Array.isArray(listRes?.data) ? listRes.data : []);
+
+      const p = listRes?.pagination || {};
+      const totalRecords =
+        Number.isInteger(p.totalRecords) && p.totalRecords >= 0 ? p.totalRecords : 0;
+      const totalPages =
+        Number.isInteger(p.totalPages) && p.totalPages >= 1 ? p.totalPages : 1;
+      const syncedPage =
+        Number.isInteger(p.page) && p.page >= 1 ? Math.min(p.page, totalPages) : 1;
+
+      setPagination({
+        page: syncedPage,
+        limit: Number.isInteger(p.limit) && p.limit >= 1 ? p.limit : PAGE_LIMIT,
+        totalRecords,
+        totalPages
+      });
+
+      if (syncedPage !== page) {
+        setPage(syncedPage);
       }
 
-      try {
-        const [metricsRes, listRes] = await Promise.all([
-          getFleetMetrics(controller.signal),
-          getAircraftList({ page, limit: PAGE_LIMIT, status: statusFilter }, controller.signal)
-        ]);
-
-        if (controller.signal.aborted || currentRequestId !== requestIdRef.current) {
-          return;
-        }
-
-        const m = metricsRes?.data || {};
-        setMetrics({
-          totalAircraft: Number.isFinite(Number(m.totalAircraft)) ? Number(m.totalAircraft) : 0,
-          activeAircraft: Number.isFinite(Number(m.activeAircraft)) ? Number(m.activeAircraft) : 0,
-          aircraftInMaintenance: Number.isFinite(Number(m.aircraftInMaintenance))
-            ? Number(m.aircraftInMaintenance)
-            : 0,
-          groundedAircraft: Number.isFinite(Number(m.groundedAircraft)) ? Number(m.groundedAircraft) : 0,
-          averageFleetHealth: normalizeHealthScore(m.averageFleetHealth)
-        });
-
-        setAircraftList(Array.isArray(listRes?.data) ? listRes.data : []);
-
-        const p = listRes?.pagination || {};
-        const totalRecords =
-          Number.isInteger(p.totalRecords) && p.totalRecords >= 0 ? p.totalRecords : 0;
-        const totalPages =
-          Number.isInteger(p.totalPages) && p.totalPages >= 1 ? p.totalPages : 1;
-        const syncedPage =
-          Number.isInteger(p.page) && p.page >= 1 ? Math.min(p.page, totalPages) : 1;
-
-        setPagination({
-          page: syncedPage,
-          limit: Number.isInteger(p.limit) && p.limit >= 1 ? p.limit : PAGE_LIMIT,
-          totalRecords,
-          totalPages
-        });
-
-        if (syncedPage !== page) {
-          setPage(syncedPage);
-        }
-
-        hasLoadedRef.current = true;
-        setIsStale(false);
-      } catch (err) {
-        if (
-          err.name === 'CanceledError' ||
-          err.code === 'ERR_CANCELED' ||
-          controller.signal.aborted ||
-          currentRequestId !== requestIdRef.current
-        ) {
-          return;
-        }
-
-        const msg =
-          err.response?.data?.message ||
-          err.response?.data?.error ||
-          err.message ||
-          'Failed to load fleet operations data.';
-        setErrorMessage(msg);
-        if (hasLoadedRef.current) {
-          setIsStale(true);
-        }
-      } finally {
-        if (!controller.signal.aborted && currentRequestId === requestIdRef.current) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+      hasLoadedRef.current = true;
+      setIsStale(false);
+    } catch (err) {
+      if (
+        err.name === 'CanceledError' ||
+        err.code === 'ERR_CANCELED' ||
+        controller.signal.aborted ||
+        currentRequestId !== requestIdRef.current
+      ) {
+        return;
       }
-    },
-    [page, statusFilter]
-  );
 
-  useEffect(() => {
-    fetchDashboardData({ isManualRefresh: false });
+      const msg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        err.message ||
+        'Failed to load fleet operations data.';
+      setErrorMessage(msg);
+      if (hasLoadedRef.current) {
+        setIsStale(true);
+      }
+    } finally {
+      if (!controller.signal.aborted && currentRequestId === requestIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [page, statusFilter]);
+
+   useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        fetchDashboardData();
+      }
+    });
     return () => {
+      cancelled = true;
       if (requestControllerRef.current) {
         requestControllerRef.current.abort();
       }
     };
   }, [fetchDashboardData]);
+  
+  const handleManualRefresh = () => {
+    setRefreshing(true);
+    setErrorMessage('');
+    fetchDashboardData();
+  };
 
-    const handleFilterChange = (nextStatus) => {
+  const handleFilterChange = (nextStatus) => {
     if (nextStatus === statusFilter) return;
     setLoading(true);
     setErrorMessage('');
@@ -174,6 +182,19 @@ export default function FleetDashboard() {
     setLoading(true);
     setErrorMessage('');
     setPage(nextPage);
+  };
+
+  const handleOnboardSuccess = (created) => {
+    const tail = created?.tailNumber || 'Aircraft';
+    setSuccessMessage(`Aircraft '${tail}' onboarded successfully.`);
+    setRefreshing(true);
+    setErrorMessage('');
+    if (page !== 1 || statusFilter !== 'ALL') {
+      setStatusFilter('ALL');
+      setPage(1);
+    } else {
+      fetchDashboardData();
+    }
   };
 
   const isBusy = loading || refreshing;
@@ -190,16 +211,49 @@ export default function FleetDashboard() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => fetchDashboardData({ isManualRefresh: true })}
-          disabled={isBusy}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-surface-card hover:bg-surface-elevated border border-slate-800 rounded-md transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed self-start sm:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-          <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={isBusy}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-surface-card hover:bg-surface-elevated border border-slate-800 rounded-md transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSuccessMessage('');
+              setIsAddModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-md transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>Onboard Aircraft</span>
+          </button>
+        </div>
       </div>
+
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-4 py-3 text-sm text-emerald-400"
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>{successMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessMessage('')}
+            className="text-xs text-emerald-300 hover:text-emerald-200 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {errorMessage && (
         <div
@@ -219,7 +273,7 @@ export default function FleetDashboard() {
           </div>
           <button
             type="button"
-            onClick={() => fetchDashboardData({ isManualRefresh: true })}
+            onClick={handleManualRefresh}
             disabled={isBusy}
             className="px-2.5 py-1 text-xs font-medium rounded-md bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 self-start sm:self-auto"
           >
@@ -341,8 +395,13 @@ export default function FleetDashboard() {
                       key={ac.id}
                       className="hover:bg-surface-elevated/40 transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
-                        {ac.tailNumber}
+                    <td className="py-3 px-4 font-mono text-xs font-semibold whitespace-nowrap">
+                        <Link
+                          to={`/aircraft/${encodeURIComponent(ac.tailNumber)}`}
+                          className="text-sky-400 hover:text-sky-300 hover:underline"
+                        >
+                          {ac.tailNumber}
+                        </Link>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="text-slate-200 font-medium">{ac.model}</span>
@@ -384,7 +443,7 @@ export default function FleetDashboard() {
           </div>
         )}
 
-                {pagination.totalPages > 1 && (
+        {pagination.totalPages > 1 && (
           <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
             <span>
               Page <span className="font-mono text-slate-200">{pagination.page}</span> of{' '}
@@ -414,6 +473,12 @@ export default function FleetDashboard() {
           </div>
         )}
       </div>
+
+      <AddAircraftModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSuccess={handleOnboardSuccess}
+      />
     </div>
   );
 }
