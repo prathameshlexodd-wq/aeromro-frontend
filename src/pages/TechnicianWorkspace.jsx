@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Wrench,
   Play,
@@ -7,7 +8,8 @@ import {
   CheckCircle2,
   AlertCircle,
   ClipboardList,
-  Plane
+  Plane,
+  ArrowRight
 } from 'lucide-react';
 import { getMyWorkQueue, startWorkOrder } from '../api/workOrderApi';
 import StatusBadge from '../components/common/StatusBadge';
@@ -186,35 +188,34 @@ function WorkOrderCard({ wo, startingId, onStartWork, showStartAction = false })
         {isInProgress && <LiveTimeTracker startedAt={wo.startedAt} />}
       </div>
 
-      {/* Footer Action */}
-      <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
+            {/* Footer Action */}
+      <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] text-slate-500">
           Created {formatTimestamp(wo.createdAt)}
         </span>
 
-        {showStartAction && isAssigned && (
-          <button
-            type="button"
-            disabled={Boolean(startingId)}
-            onClick={() => onStartWork(wo)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-medium bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer"
+        <div className="flex items-center gap-2">
+          {showStartAction && isAssigned && (
+            <button
+              type="button"
+              disabled={Boolean(startingId)}
+              onClick={() => onStartWork(wo)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" strokeWidth={2} />
+              {isStarting ? 'Starting...' : 'Start Work'}
+            </button>
+          )}
+
+          <Link
+            to={`/work-orders/${encodeURIComponent(wo.id)}`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-surface-elevated hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors"
           >
-            <Play className="w-3.5 h-3.5" strokeWidth={2} />
-            {isStarting ? 'Starting...' : 'Start Work'}
-          </button>
-        )}
-
-        {isInProgress && (
-          <span className="text-[11px] font-mono text-amber-400">
-            Active on floor
-          </span>
-        )}
-
-        {wo.status === 'COMPLETED' && wo.completedAt && (
-          <span className="text-[11px] font-mono text-emerald-400">
-            Done {formatTimestamp(wo.completedAt)}
-          </span>
-        )}
+            <span>Open Checklist</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </Link>
+        </div>
+      
       </div>
     </div>
   );
