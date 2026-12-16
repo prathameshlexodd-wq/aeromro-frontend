@@ -92,3 +92,41 @@ export async function logFlight(payload) {
   const response = await axiosClient.post('/api/fleet/flights', payload);
   return response.data;
 }
+
+export async function getMaintenanceSchedule(
+  { tab = 'ACTIVE', checkType, search, page = 1, limit = 10 } = {},
+  signal
+) {
+  const safePage = Number.isInteger(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isInteger(limit) && limit > 0 && limit <= 100 ? limit : 10;
+
+  const params = {
+    tab: typeof tab === 'string' && tab.trim() ? tab.trim().toUpperCase() : 'ACTIVE',
+    page: safePage,
+    limit: safeLimit
+  };
+
+  if (typeof checkType === 'string' && checkType.trim() && checkType !== 'ALL') {
+    params.checkType = checkType.trim().toUpperCase();
+  }
+  if (typeof search === 'string' && search.trim()) {
+    params.search = search.trim();
+  }
+
+  const response = await axiosClient.get('/api/fleet/maintenance', {
+    params,
+    signal
+  });
+  return response.data;
+}
+
+export async function scheduleMaintenanceCheck(payload, signal) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Invalid maintenance check payload.');
+  }
+
+  const response = await axiosClient.post('/api/fleet/maintenance', payload, {
+    signal
+  });
+  return response.data;
+}
