@@ -11,6 +11,7 @@ import WorkOrdersList from './pages/WorkOrdersList';
 import TechnicianWorkspace from './pages/TechnicianWorkspace';
 import WorkOrderDetail from './pages/WorkOrderDetail';
 import QaQueue from './pages/QaQueue';
+import MaintenanceSchedule from './pages/MaintenanceSchedule';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -65,14 +66,7 @@ function RoleGuard({ allowedRoles, children }) {
   return children;
 }
 
-function ModulePlaceholder({ title, subtitle }) {
-  return (
-    <div className="bg-surface-card border border-slate-800 rounded-lg p-6">
-      <h1 className="text-lg font-semibold text-slate-100">{title}</h1>
-      <p className="text-sm text-slate-400 mt-1">{subtitle}</p>
-    </div>
-  );
-}
+
 
 export default function App() {
   return (
@@ -113,6 +107,15 @@ export default function App() {
                 </RoleGuard>
               }
             />
+                        <Route
+              path="/maintenance"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER']}>
+                  <MaintenanceSchedule />
+                </RoleGuard>
+              }
+            />
+
               <Route
               path="/work-orders"
               element={
