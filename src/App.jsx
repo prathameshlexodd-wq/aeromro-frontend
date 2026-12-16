@@ -9,6 +9,8 @@ import AircraftDetail from './pages/AircraftDetail';
 import FlightLogs from './pages/FlightLogs';
 import WorkOrdersList from './pages/WorkOrdersList';
 import TechnicianWorkspace from './pages/TechnicianWorkspace';
+import WorkOrderDetail from './pages/WorkOrderDetail';
+import QaQueue from './pages/QaQueue';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -119,6 +121,14 @@ export default function App() {
                 </RoleGuard>
               }
             />
+            <Route
+              path="/work-orders/:id"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER']}>
+                  <WorkOrderDetail />
+                </RoleGuard>
+              }
+            />
            <Route
               path="/my-tasks"
               element={
@@ -127,14 +137,11 @@ export default function App() {
                 </RoleGuard>
               }
             />
-            <Route
+              <Route
               path="/qa-queue"
               element={
                 <RoleGuard allowedRoles={['QA_OFFICER', 'ADMIN', 'MANAGER']}>
-                  <ModulePlaceholder
-                    title="QA Inspection Queue"
-                    subtitle="Day 58: Pending QA approvals and rejection workflow will render here."
-                  />
+                  <QaQueue />
                 </RoleGuard>
               }
             />

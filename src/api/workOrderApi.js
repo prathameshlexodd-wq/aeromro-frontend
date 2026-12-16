@@ -83,3 +83,117 @@ export async function startWorkOrder(workOrderId, signal) {
   );
   return response.data;
 }
+
+export async function getWorkOrderById(workOrderId, signal) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  const response = await axiosClient.get(
+    `/api/work-orders/${encodeURIComponent(woId)}`,
+    { signal }
+  );
+  return response.data;
+}
+
+export async function toggleWorkOrderTask(taskId, signal) {
+  const id = String(taskId ?? '').trim();
+  if (!id) throw new Error('Task ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/tasks/${encodeURIComponent(id)}/toggle`,
+    {},
+    { signal }
+  );
+  return response.data;
+}
+
+export async function sendWorkOrderToQa(workOrderId, signal) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/send-to-qa`,
+    {},
+    { signal }
+  );
+  return response.data;
+}
+
+export async function getQaReviewQueue(
+  { page = 1, limit = 10, priority, aircraftTail } = {},
+  signal
+) {
+  const safePage = Number.isInteger(page) && page > 0 ? page : 1;
+  const safeLimit = Number.isInteger(limit) && limit > 0 && limit <= 100 ? limit : 10;
+
+  const params = { page: safePage, limit: safeLimit };
+  if (typeof priority === 'string' && priority.trim() && priority !== 'ALL') {
+    params.priority = priority.trim().toUpperCase();
+  }
+  if (typeof aircraftTail === 'string' && aircraftTail.trim()) {
+    params.aircraftTail = aircraftTail.trim().toUpperCase();
+  }
+
+  const response = await axiosClient.get('/api/work-orders/qa-queue', {
+    params,
+    signal
+  });
+  return response.data;
+}
+
+export async function approveWorkOrderQa(workOrderId, payload = {}, signal) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/qa-approve`,
+    payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {},
+    { signal }
+  );
+  return response.data;
+}
+
+export async function rejectWorkOrderQa(workOrderId, payload, signal) {
+  const woId = String(workOrderId ?? '').trim();
+  if (!woId) throw new Error('Work order ID is required.');
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Invalid rejection payload.');
+  }
+
+  if (typeof payload.rejectionNotes !== 'string') {
+    throw new Error('Rejection notes must be a string.');
+  }
+
+  const notes = payload.rejectionNotes.trim();
+  if (notes.length < 5) {
+    throw new Error('Rejection notes must be at least 5 characters long.');
+  }
+  if (notes.length > 1000) {
+    throw new Error('Rejection notes cannot exceed 1000 characters.');
+  }
+
+  const taskIds = Array.isArray(payload.taskIdsToReopen)
+    ? [
+        ...new Set(
+          payload.taskIdsToReopen
+            .map((id) => (typeof id === 'string' ? id.trim() : ''))
+            .filter(Boolean)
+        )
+      ]
+    : [];
+
+  if (taskIds.length === 0) {
+    throw new Error('Select at least one task to reopen for rework.');
+  }
+
+  const response = await axiosClient.patch(
+    `/api/work-orders/${encodeURIComponent(woId)}/qa-reject`,
+    {
+      rejectionNotes: notes,
+      taskIdsToReopen: taskIds
+    },
+    { signal }
+  );
+  return response.data;
+}

@@ -365,8 +365,13 @@ export default function WorkOrdersList() {
                   const canAssign = ASSIGNABLE_STATUSES.has(String(wo.status).toUpperCase());
                   return (
                     <tr key={wo.id} className="hover:bg-surface-elevated/40 transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs font-semibold text-sky-400 whitespace-nowrap">
-                        {wo.woNumber}
+                      <td className="py-3 px-4 font-mono text-xs font-semibold whitespace-nowrap">
+                        <Link
+                          to={`/work-orders/${encodeURIComponent(wo.id)}`}
+                          className="text-sky-400 hover:text-sky-300 hover:underline"
+                        >
+                          {wo.woNumber}
+                        </Link>
                       </td>
                       <td className="py-3 px-4 font-mono text-xs whitespace-nowrap">
                         {wo.aircraftTail ? (
