@@ -62,9 +62,6 @@ export default function Sidebar({ isOpen, onClose }) {
               <span className="text-sm font-semibold tracking-tight text-slate-100 block leading-none">
                 AeroMRO
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                Ops Console
-              </span>
             </div>
           </div>
 
@@ -106,9 +103,7 @@ export default function Sidebar({ isOpen, onClose }) {
           })}
         </nav>
 
-        <div className="px-4 py-3 border-t border-slate-800 text-[11px] text-slate-500 font-mono">
-          Gateway • Port 5000
-        </div>
+        
       </aside>
     </>
   );

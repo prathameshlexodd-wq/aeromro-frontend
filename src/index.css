@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-surface-canvas: #0b1120;
@@ -18,4 +19,34 @@
     -webkit-font-smoothing: antialiased;
     margin: 0;
   }
+
+  /* Fix Chrome/Edge white autofill background on dark login inputs */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #090f1d inset !important;
+    -webkit-text-fill-color: #f1f5f9 !important;
+    caret-color: #f1f5f9 !important;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+}
+  @keyframes plane-takeoff {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  20% {
+    transform: translate(-2px, 3px) scale(0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(26px, -74px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.animate-plane-takeoff {
+  animation: plane-takeoff 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+
 }
