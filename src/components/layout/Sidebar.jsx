@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
+  { label: 'Command Center', to: '/command-center', icon: Activity, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
   { label: 'Operations Overview', to: '/overview', icon: Activity, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Fleet Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Flight Logs', to: '/flights', icon: Navigation, roles: ['ADMIN', 'MANAGER'] },

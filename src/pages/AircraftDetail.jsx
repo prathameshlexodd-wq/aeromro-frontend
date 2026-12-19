@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Plane,
@@ -55,7 +55,16 @@ function formatDate(iso) {
 
 export default function AircraftDetail() {
   const { tailNumber } = useParams();
+  
+  const navigate = useNavigate();
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/command-center');
+    }
+  };
   const [aircraft, setAircraft] = useState(null);
   const [flights, setFlights] = useState([]);
   const [checks, setChecks] = useState([]);
@@ -101,8 +110,13 @@ export default function AircraftDetail() {
       if (controller.signal.aborted || currentId !== requestIdRef.current) return;
 
       setFlights(Array.isArray(flightsRes?.data) ? flightsRes.data : []);
-      setChecks(Array.isArray(checksRes?.data) ? checksRes.data : []);
-
+      setChecks(
+        Array.isArray(checksRes?.data?.checks)
+          ? checksRes.data.checks
+          : Array.isArray(checksRes?.data)
+            ? checksRes.data
+            : []
+      );
       const allWos = Array.isArray(woRes?.data) ? woRes.data : [];
       setWorkOrders(allWos.filter((wo) => ACTIVE_WO_STATUSES.has(String(wo.status).toUpperCase())));
     } catch (err) {
@@ -166,13 +180,14 @@ export default function AircraftDetail() {
   if (errorMessage && !aircraft) {
     return (
       <div className="space-y-4">
-        <Link
-          to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-200"
+        <button
+          type="button"
+          onClick={handleBack}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
-          <span>Back to Fleet Dashboard</span>
-        </Link>
+          <span>Back</span>
+        </button>
 
         <div
           role="alert"
@@ -200,13 +215,14 @@ export default function AircraftDetail() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 mb-2"
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>Fleet Dashboard</span>
-          </Link>
+            <span>Back</span>
+          </button>
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold text-slate-100 font-mono tracking-tight">
