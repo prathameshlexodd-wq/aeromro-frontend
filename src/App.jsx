@@ -12,12 +12,9 @@ import TechnicianWorkspace from './pages/TechnicianWorkspace';
 import WorkOrderDetail from './pages/WorkOrderDetail';
 import QaQueue from './pages/QaQueue';
 import MaintenanceSchedule from './pages/MaintenanceSchedule';
-<<<<<<< HEAD
 import CommandCenter from './pages/CommandCenter';
-=======
 import TechnicianWorkload from './pages/TechnicianWorkload';
 import OperationsOverview from './pages/OperationsOverview';
->>>>>>> origin/main
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
