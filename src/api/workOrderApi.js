@@ -197,3 +197,16 @@ export async function rejectWorkOrderQa(workOrderId, payload, signal) {
   );
   return response.data;
 }
+
+export async function getTechnicianWorkloadBoard(signal) {
+  const response = await axiosClient.get(
+    '/api/work-orders/technicians/workload-board',
+    { signal }
+  );
+  return response.data;
+}
+
+export async function getWorkOrderSummary(signal) {
+  const response = await axiosClient.get('/api/work-orders/summary', { signal });
+  return response.data;
+}

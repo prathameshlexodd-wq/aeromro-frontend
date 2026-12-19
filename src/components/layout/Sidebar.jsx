@@ -9,16 +9,22 @@ import {
   Wrench,
   ClipboardCheck,
   ShieldCheck,
+  Users,
   X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
+<<<<<<< HEAD
   { label: 'Command Center', to: '/command-center', icon: Activity, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
+=======
+  { label: 'Operations Overview', to: '/overview', icon: Activity, roles: ['ADMIN', 'MANAGER'] },
+>>>>>>> origin/main
   { label: 'Fleet Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Flight Logs', to: '/flights', icon: Navigation, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Maintenance', to: '/maintenance', icon: CalendarClock, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
   { label: 'Work Orders', to: '/work-orders', icon: Wrench, roles: ['ADMIN', 'MANAGER'] },
+  { label: 'Workload', to: '/workload', icon: Users, roles: ['ADMIN', 'MANAGER'] },
   { label: 'My Tasks', to: '/my-tasks', icon: ClipboardCheck, roles: ['TECHNICIAN', 'ADMIN', 'MANAGER'] },
   { label: 'QA Queue', to: '/qa-queue', icon: ShieldCheck, roles: ['QA_OFFICER', 'ADMIN', 'MANAGER'] }
 ];
