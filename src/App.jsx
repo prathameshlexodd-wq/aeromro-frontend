@@ -12,6 +12,8 @@ import TechnicianWorkspace from './pages/TechnicianWorkspace';
 import WorkOrderDetail from './pages/WorkOrderDetail';
 import QaQueue from './pages/QaQueue';
 import MaintenanceSchedule from './pages/MaintenanceSchedule';
+import TechnicianWorkload from './pages/TechnicianWorkload';
+import OperationsOverview from './pages/OperationsOverview';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -82,6 +84,15 @@ export default function App() {
               </ProtectedRoute>
             }
           >
+               <Route
+              path="/overview"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                  <OperationsOverview />
+                </RoleGuard>
+              }
+            />
+
             <Route path="/" element={<RoleHomeRedirect />} />
             <Route
               path="/dashboard"
@@ -121,6 +132,14 @@ export default function App() {
               element={
                 <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
                   <WorkOrdersList />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/workload"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                  <TechnicianWorkload />
                 </RoleGuard>
               }
             />
