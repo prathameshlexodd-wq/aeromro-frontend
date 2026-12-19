@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Plane,
+  Activity,
   LayoutDashboard,
   Navigation,
   CalendarClock,
@@ -13,6 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
+  { label: 'Command Center', to: '/command-center', icon: Activity, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
   { label: 'Fleet Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Flight Logs', to: '/flights', icon: Navigation, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Maintenance', to: '/maintenance', icon: CalendarClock, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },

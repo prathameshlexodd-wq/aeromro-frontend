@@ -12,6 +12,7 @@ import TechnicianWorkspace from './pages/TechnicianWorkspace';
 import WorkOrderDetail from './pages/WorkOrderDetail';
 import QaQueue from './pages/QaQueue';
 import MaintenanceSchedule from './pages/MaintenanceSchedule';
+import CommandCenter from './pages/CommandCenter';
 
 function RoleHomeRedirect() {
   const { user, logout } = useAuth();
@@ -83,6 +84,14 @@ export default function App() {
             }
           >
             <Route path="/" element={<RoleHomeRedirect />} />
+                       <Route
+              path="/command-center"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER']}>
+                  <CommandCenter />
+                </RoleGuard>
+              }
+            />
             <Route
               path="/dashboard"
               element={
@@ -91,10 +100,10 @@ export default function App() {
                 </RoleGuard>
               }
             />
-              <Route
+            <Route
               path="/aircraft/:tailNumber"
               element={
-                <RoleGuard allowedRoles={['ADMIN', 'MANAGER']}>
+                <RoleGuard allowedRoles={['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER']}>
                   <AircraftDetail />
                 </RoleGuard>
               }
