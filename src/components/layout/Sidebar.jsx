@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   Plane,
   Activity,
+  BarChart2,
   LayoutDashboard,
   Navigation,
   CalendarClock,
@@ -16,7 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
   { label: 'Command Center', to: '/command-center', icon: Activity, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
-  { label: 'Operations Overview', to: '/overview', icon: Activity, roles: ['ADMIN', 'MANAGER'] },
+  { label: 'Operations Overview', to: '/overview', icon: BarChart2, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Fleet Dashboard', to: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Flight Logs', to: '/flights', icon: Navigation, roles: ['ADMIN', 'MANAGER'] },
   { label: 'Maintenance', to: '/maintenance', icon: CalendarClock, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN', 'QA_OFFICER'] },
@@ -88,27 +89,32 @@ export default function Sidebar({ isOpen, onClose }) {
           {visibleLinks.map((item) => {
             const Icon = item.icon;
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-surface-elevated border border-transparent'
-                  }`
-                }
-              >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span>{item.label}</span>
-              </NavLink>
+              <div key={item.to}>
+                {item.to === '/dashboard' && (
+                  <p className="px-3 pt-4 pb-2 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+                    Fleet &amp; Operations
+                  </p>
+                )}
+
+                <NavLink
+                  to={item.to}
+                  end
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
+                        : 'text-slate-400 hover:text-slate-100 hover:bg-surface-elevated border border-transparent'
+                    }`
+                  }
+                >
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span>{item.label}</span>
+                </NavLink>
+              </div>
             );
           })}
         </nav>
-
-        
       </aside>
     </>
   );
