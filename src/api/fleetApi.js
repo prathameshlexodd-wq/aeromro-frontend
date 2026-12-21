@@ -135,3 +135,17 @@ export async function scheduleMaintenanceCheck(payload, signal) {
   });
   return response.data;
 }
+
+export async function updateAircraftStatus(identifier, { status, reason } = {}, signal) {
+  const payload = { status };
+  if (typeof reason === 'string' && reason.trim()) {
+    payload.reason = reason.trim();
+  }
+
+  const response = await axiosClient.patch(
+    `/api/fleet/aircraft/${encodeURIComponent(identifier)}/status`,
+    payload,
+    { signal }
+  );
+  return response.data;
+}

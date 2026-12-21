@@ -11,7 +11,10 @@ import {
   AlertCircle,
   Navigation,
   Wrench,
-  ClipboardList
+  ClipboardList,
+  Ban,
+  Archive,
+  CheckCircle2
 } from 'lucide-react';
 import {
   getAircraftByTail,
@@ -21,6 +24,9 @@ import {
 import { getWorkOrders } from '../api/workOrderApi';
 import KpiCard from '../components/common/KpiCard';
 import StatusBadge from '../components/common/StatusBadge';
+import { useAuth } from '../context/AuthContext';
+import AircraftStatusModal from '../components/fleet/AircraftStatusModal';
+
 
 const TABS = [
   { id: 'flights', label: 'Flight History', icon: Navigation },
@@ -74,6 +80,12 @@ export default function AircraftDetail() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+    const { user } = useAuth();
+  const canManageAircraft = ['ADMIN', 'MANAGER'].includes(
+    String(user?.role || '').trim().toUpperCase()
+  );
+  const [statusAction, setStatusAction] = useState(null);
 
   const controllerRef = useRef(null);
   const requestIdRef = useRef(0);
@@ -236,16 +248,70 @@ export default function AircraftDetail() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-surface-card hover:bg-surface-elevated border border-slate-800 rounded-md transition-colors cursor-pointer disabled:opacity-60 self-start sm:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-          <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
-        </button>
+               <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {canManageAircraft && aircraft?.status !== 'RETIRED' && (
+            <>
+                          {aircraft?.status !== 'ACTIVE' && (
+                <button
+                  type="button"
+                  onClick={() => setStatusAction('ACTIVE')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Return to Active
+                </button>
+              )}
+              {aircraft?.status !== 'IN_MAINTENANCE' && (
+                <button
+                  type="button"
+                  onClick={() => setStatusAction('IN_MAINTENANCE')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 cursor-pointer"
+                >
+                  <Wrench className="w-3.5 h-3.5" />
+                  Send to Maintenance
+                </button>
+              )}
+              {aircraft?.status !== 'GROUNDED' && (
+                <button
+                  type="button"
+                  onClick={() => setStatusAction('GROUNDED')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 cursor-pointer"
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  Ground Aircraft
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setStatusAction('RETIRED')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 cursor-pointer"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                Retire
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-surface-card hover:bg-surface-elevated border border-slate-800 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+        </div>
       </div>
+
+      {aircraft?.status === 'GROUNDED' && aircraft?.groundedReason && (
+        <div className="bg-rose-950/40 border border-rose-800/70 rounded-lg px-4 py-2.5 text-xs text-rose-200 flex items-start gap-2">
+          <Ban className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold">Grounded Reason:</span> {aircraft.groundedReason}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
@@ -277,6 +343,131 @@ export default function AircraftDetail() {
           accentClass="text-slate-300"
         />
       </div>
+            {/* Horizontal Segmented Airworthiness Health Card */}
+      {(() => {
+        const score = Math.max(0, Math.min(100, Math.round(health)));
+        const litSegments = Math.round(score / 10);
+        const overdueChecks = checks.filter((c) => c.status === 'OVERDUE').length;
+        const dueChecks = checks.filter((c) => c.status === 'DUE').length;
+        const criticalWos = workOrders.filter((w) => w.priority === 'CRITICAL').length;
+        const isGrounded = aircraft?.status === 'GROUNDED';
+
+        const healthMeta =
+          score >= 85
+            ? {
+                label: 'OPTIMAL',
+                pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                bar: 'bg-gradient-to-r from-emerald-400 to-cyan-400'
+              }
+            : score >= 60
+              ? {
+                  label: 'GOOD',
+                  pill: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                  bar: 'bg-gradient-to-r from-emerald-400 to-sky-400'
+                }
+              : score >= 40
+                ? {
+                    label: 'WARNING',
+                    pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                    bar: 'bg-amber-400'
+                  }
+                : {
+                    label: 'CRITICAL',
+                    pill: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                    bar: 'bg-rose-500'
+                  };
+
+        return (
+          <div className="bg-surface-card border border-slate-800 rounded-lg p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 text-sky-400" strokeWidth={1.75} />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  Airworthiness Health
+                </span>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded border ${healthMeta.pill}`}
+              >
+                {healthMeta.label}
+              </span>
+            </div>
+
+            <div className="flex flex-col md:flex-row md:items-center gap-5">
+              <div className="flex items-baseline gap-1.5 shrink-0">
+                <span className="font-mono tabular-nums text-4xl font-bold text-slate-100 leading-none">
+                  {score}
+                </span>
+                <span className="font-mono text-sm text-slate-500">/ 100</span>
+              </div>
+
+              <div className="flex-1 space-y-1.5">
+                <div className="grid grid-cols-10 gap-1.5">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-3 rounded-sm transition-colors ${
+                        i < litSegments ? healthMeta.bar : 'bg-slate-800/90'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                  <span>0 Critical</span>
+                  <span>60 Warning</span>
+                  <span>85 Optimal</span>
+                  <span>100</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800 pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800/80 rounded-md px-3 py-2">
+                <span className="text-slate-400">Overdue Checks</span>
+                <div className="flex items-center gap-2 font-mono">
+                  <span className={overdueChecks > 0 ? 'text-rose-400 font-semibold' : 'text-slate-300'}>
+                    {overdueChecks}
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    ({overdueChecks > 0 ? `-${overdueChecks * 20} pts` : '0 pts'})
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800/80 rounded-md px-3 py-2">
+                <span className="text-slate-400">Due Soon Checks</span>
+                <div className="flex items-center gap-2 font-mono">
+                  <span className={dueChecks > 0 ? 'text-amber-400 font-semibold' : 'text-slate-300'}>
+                    {dueChecks}
+                  </span>
+                  <span className="text-[10px] text-slate-500">0 pts</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-slate-950/50 border border-slate-800/80 rounded-md px-3 py-2">
+                <span className="text-slate-400">
+                  {isGrounded ? 'Grounded (AOG)' : 'Critical Work Orders'}
+                </span>
+                <div className="flex items-center gap-2 font-mono">
+                  {isGrounded ? (
+                    <>
+                      <span className="text-rose-400 font-semibold">Yes</span>
+                      <span className="text-[10px] text-rose-400">(-30 pts)</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={criticalWos > 0 ? 'text-amber-400 font-semibold' : 'text-slate-300'}>
+                        {criticalWos}
+                      </span>
+                      <span className="text-[10px] text-slate-500">0 pts</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="bg-surface-card border border-slate-800 rounded-lg p-4">
         <div className="flex items-center gap-2 mb-3">
@@ -472,7 +663,18 @@ export default function AircraftDetail() {
             </div>
           )
         )}
-      </div>
+          </div>
+
+      <AircraftStatusModal
+        isOpen={Boolean(statusAction)}
+        aircraft={aircraft}
+        targetStatus={statusAction}
+        onClose={() => setStatusAction(null)}
+        onSuccess={() => {
+          setStatusAction(null);
+          handleRefresh();
+        }}
+      />
     </div>
   );
 }
