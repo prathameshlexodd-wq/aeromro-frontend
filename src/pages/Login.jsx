@@ -17,13 +17,11 @@ export default function Login() {
   const [planeLaunching, setPlaneLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const redirectPath = location.state?.from?.pathname || '/';
-
-  useEffect(() => {
+    useEffect(() => {
     if (isAuthenticated) {
-      navigate(redirectPath, { replace: true });
+      navigate('/', { replace: true });
     }
-  }, [isAuthenticated, navigate, redirectPath]);
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

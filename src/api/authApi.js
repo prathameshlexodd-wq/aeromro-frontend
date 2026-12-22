@@ -8,9 +8,7 @@ export async function loginUser({ email, password }) {
   return response.data;
 }
 
-export async function logoutUser(refreshToken) {
-  const response = await axiosClient.post('/api/auth/logout', {
-    refreshToken: refreshToken || null
-  });
+export async function logoutUser() {
+  const response = await axiosClient.post('/api/auth/logout', {});
   return response.data;
 }
