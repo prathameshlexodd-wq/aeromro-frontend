@@ -53,13 +53,7 @@ export default function AircraftStatusModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-      setReason('');
-      setError('');
-      setSubmitting(false);
-    }
-  }, [isOpen, targetStatus, aircraft?.id]);
+   
 
   useEffect(() => {
     if (!isOpen) return undefined;
