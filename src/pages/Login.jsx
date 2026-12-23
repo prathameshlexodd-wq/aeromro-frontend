@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Plane, Lock, Mail, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { loginUser } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
@@ -7,7 +7,6 @@ import { useAuth } from '../context/AuthContext';
 export default function Login() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const
     [email, setEmail] = useState('');
