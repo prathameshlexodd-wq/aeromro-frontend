@@ -665,7 +665,8 @@ export default function AircraftDetail() {
         )}
           </div>
 
-      <AircraftStatusModal
+           <AircraftStatusModal
+        key={`${aircraft?.id || ''}-${statusAction || 'closed'}`}
         isOpen={Boolean(statusAction)}
         aircraft={aircraft}
         targetStatus={statusAction}
@@ -674,7 +675,7 @@ export default function AircraftDetail() {
           setStatusAction(null);
           handleRefresh();
         }}
-      />
+        />
     </div>
   );
 }
